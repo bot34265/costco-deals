@@ -1,0 +1,14 @@
+{
+  "name": "costco-deals-digest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "好市多（台灣）特價彙整網頁：每日自動抓取官網特價，搜尋、篩選、排序、到期提醒、價格歷史、購物清單與預算",
+  "scripts": {
+    "fetch": "node scraper/fetch-deals.mjs",
+    "serve": "python3 -m http.server 8080 --directory docs",
+    "test": "node --test test/parser.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,44 @@
+name: 每日更新好市多特價
+
+on:
+  schedule:
+    # 每天台灣時間 06:10 與 14:10（UTC 22:10、06:10）
+    - cron: '10 22 * * *'
+    - cron: '10 6 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-deals
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 測試解析器
+        run: node --test test/parser.test.mjs
+
+      - name: 抓取官網特價
+        run: node scraper/fetch-deals.mjs
+
+      - name: 提交更新
+        run: |
+          if git diff --quiet -- docs/data; then
+            echo "資料沒有變動"
+            exit 0
+          fi
+          git config user.name "costco-deals-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data
+          git commit -m "chore(data): 更新特價資料 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"
+          git push

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>好市多特價彙整｜Costco 台灣本期優惠一次看</title>
+  <meta name="description" content="自動彙整 Costco 好市多台灣官網的本期特價、會員護照優惠、價格調降與新品，支援搜尋、分類篩選、折扣排序、到期提醒、價格歷史與購物清單預算試算。" />
+  <meta name="theme-color" content="#005dab" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23e31837'/><text x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>$</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="好市多特價彙整 首頁">
+        <span class="brand-mark" aria-hidden="true">$</span>
+        <span class="brand-text">
+          <h1>好市多特價彙整</h1>
+          <small id="updated-at">資料載入中…</small>
+        </span>
+      </a>
+      <div class="top-actions">
+        <button class="btn btn-ghost" id="btn-import" type="button" title="貼上 FB 社團貼文匯入特價">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span class="hide-sm">匯入社團貼文</span>
+        </button>
+        <button class="btn btn-primary" id="btn-cart" type="button" title="我的購物清單">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>
+          <span class="hide-sm">購物清單</span>
+          <span class="count-badge" id="cart-count" hidden>0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="alert" id="fav-alert" hidden></div>
+
+    <section class="search-panel" aria-label="搜尋與篩選">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="搜尋商品名稱、品牌、英文或商品編號…（按 / 快速搜尋）" autocomplete="off" enterkeyhint="search" />
+        <button class="icon-btn" id="search-clear" type="button" aria-label="清除搜尋" hidden>✕</button>
+      </div>
+
+      <nav class="quick-tabs" id="quick-tabs" aria-label="快速分類"></nav>
+
+      <div class="filter-row">
+        <div class="chips" id="source-chips" role="group" aria-label="優惠類型"></div>
+        <div class="filter-controls">
+          <label class="select">
+            <span>分類</span>
+            <select id="category"></select>
+          </label>
+          <label class="select">
+            <span>排序</span>
+            <select id="sort">
+              <option value="smart">推薦（折扣力度）</option>
+              <option value="pct">折扣 % 最高</option>
+              <option value="save">省最多錢</option>
+              <option value="price-asc">價格 低 → 高</option>
+              <option value="price-desc">價格 高 → 低</option>
+              <option value="ending">即將到期優先</option>
+              <option value="newest">最新上架</option>
+              <option value="rating">評價最高</option>
+            </select>
+          </label>
+          <button class="btn btn-ghost btn-sm" id="btn-more" type="button" aria-expanded="false" aria-controls="more-filters">
+            更多篩選 <span class="dot" id="more-dot" hidden></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="more-filters" id="more-filters" hidden>
+        <label class="field">
+          <span>價格區間</span>
+          <span class="range-pair">
+            <input id="min-price" type="number" inputmode="numeric" min="0" placeholder="最低" />
+            <i>–</i>
+            <input id="max-price" type="number" inputmode="numeric" min="0" placeholder="最高" />
+          </span>
+        </label>
+        <label class="field">
+          <span>折扣至少 <b id="min-pct-label">0%</b></span>
+          <input id="min-pct" type="range" min="0" max="50" step="5" value="0" />
+        </label>
+        <label class="field">
+          <span>購買通路</span>
+          <select id="channel">
+            <option value="any">全部</option>
+            <option value="online">只看網路獨家</option>
+            <option value="store">排除網路獨家（賣場可買）</option>
+          </select>
+        </label>
+        <label class="check">
+          <input id="in-stock" type="checkbox" /> 只看官網有庫存
+        </label>
+        <button class="btn btn-link" id="btn-reset" type="button">全部重設</button>
+      </div>
+    </section>
+
+    <div class="result-bar">
+      <p id="result-count" aria-live="polite"></p>
+      <div class="view-toggle" role="group" aria-label="顯示方式">
+        <button type="button" class="icon-btn active" data-view="grid" aria-label="圖卡模式" title="圖卡模式">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+        </button>
+        <button type="button" class="icon-btn" data-view="list" aria-label="清單模式" title="清單模式（適合逛賣場時看）">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <section class="grid" id="grid" aria-label="特價商品"></section>
+    <div class="empty" id="empty" hidden>
+      <p class="empty-title">找不到符合條件的商品</p>
+      <p>試試看換個關鍵字，或 <button class="btn-link" type="button" id="empty-reset">清除所有篩選</button></p>
+    </div>
+    <div class="load-more-wrap"><button class="btn btn-ghost" id="load-more" type="button" hidden>顯示更多</button></div>
+
+    <footer class="foot">
+      <p>資料來源：<a href="https://www.costco.com.tw/" target="_blank" rel="noopener">Costco 好市多台灣官網</a> 公開商品資訊，每日自動更新；社團回報為使用者自行貼上的內容，僅存在你的瀏覽器。</p>
+      <p>價格與優惠期間以官網及賣場現場為準。本頁為個人整理工具，與 Costco 官方無關。</p>
+    </footer>
+  </main>
+
+  <!-- 購物清單抽屜 -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="cart" aria-label="購物清單" aria-hidden="true">
+    <header class="drawer-head">
+      <h2>我的購物清單</h2>
+      <button class="icon-btn" type="button" data-close aria-label="關閉">✕</button>
+    </header>
+    <div class="budget">
+      <label for="budget">本次預算</label>
+      <div class="budget-input">
+        <span>$</span>
+        <input id="budget" type="number" inputmode="numeric" min="0" step="100" placeholder="輸入預算，例如 5000" />
+      </div>
+      <div class="meter" aria-hidden="true"><i id="budget-bar"></i></div>
+      <p class="budget-note" id="budget-note"></p>
+    </div>
+    <ul class="cart-list" id="cart-list"></ul>
+    <div class="cart-empty" id="cart-empty">
+      <p>還沒有收藏商品</p>
+      <small>點商品右上角的 ♡ 就會加進來，並自動幫你算總價與省下多少。</small>
+    </div>
+    <footer class="cart-foot">
+      <dl class="totals">
+        <div><dt>原價合計</dt><dd id="t-base">$0</dd></div>
+        <div><dt>共省下</dt><dd id="t-save" class="save">$0</dd></div>
+        <div class="grand"><dt>預估應付</dt><dd id="t-total">$0</dd></div>
+      </dl>
+      <div class="cart-actions">
+        <button class="btn btn-primary" type="button" id="btn-copy-list">複製清單（貼到 LINE）</button>
+        <div class="cart-actions-row">
+          <button class="btn btn-ghost btn-sm" type="button" id="btn-export">備份</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="btn-restore">還原</button>
+          <button class="btn btn-ghost btn-sm danger" type="button" id="btn-clear">清空</button>
+        </div>
+        <input type="file" id="restore-file" accept="application/json" hidden />
+      </div>
+    </footer>
+  </aside>
+
+  <!-- 商品詳情 / 價格歷史 -->
+  <dialog class="modal" id="detail">
+    <div class="modal-body" id="detail-body"></div>
+  </dialog>
+
+  <!-- 匯入社團貼文 -->
+  <dialog class="modal modal-wide" id="import">
+    <div class="modal-body">
+      <header class="modal-head">
+        <h2>匯入 FB 社團／網路上的特價貼文</h2>
+        <button class="icon-btn" type="button" data-close aria-label="關閉">✕</button>
+      </header>
+      <ol class="steps-hint">
+        <li>打開 FB 社團（例如「Costco 好市多 商品經驗老實說」）的特價整理貼文，<b>全選複製</b>文字。</li>
+        <li>貼到下面的框框，按「解析」。系統會自動找出商品名稱、商品編號、特價、原價、折扣與期限。</li>
+        <li>檢查、修改後按「加入彙整」，就會跟官網資料一起顯示、排序與篩選（只存在你的瀏覽器）。</li>
+      </ol>
+      <textarea id="import-text" rows="7" placeholder="範例：
+科克蘭 衛生紙 #1157500
+原價 $649 特價 $529 省$120
+12/20~1/17
+
+奧利奧 夾心餅乾 105公克X21入 549元→439元 至1/17"></textarea>
+      <div class="import-actions">
+        <button class="btn btn-primary" type="button" id="btn-parse">解析</button>
+        <button class="btn btn-ghost" type="button" id="btn-add-row">＋ 手動新增一列</button>
+        <span class="hint" id="parse-hint"></span>
+      </div>
+      <div class="table-wrap" id="preview-wrap" hidden>
+        <table class="preview">
+          <thead>
+            <tr><th></th><th>商品名稱</th><th>編號</th><th>特價</th><th>原價</th><th>截止</th><th></th></tr>
+          </thead>
+          <tbody id="preview-body"></tbody>
+        </table>
+        <div class="import-actions">
+          <button class="btn btn-primary" type="button" id="btn-commit">加入彙整</button>
+        </div>
+      </div>
+      <details class="manual-saved" id="manual-saved">
+        <summary>已匯入的社團回報 <b id="manual-count">0</b> 件</summary>
+        <ul id="manual-list"></ul>
+        <button class="btn btn-ghost btn-sm danger" type="button" id="btn-clear-manual">全部刪除</button>
+      </details>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
